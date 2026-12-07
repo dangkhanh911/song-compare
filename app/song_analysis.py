@@ -3,43 +3,34 @@ from app.audio_files import audio_file_path
 import librosa
 import numpy as np
 
-NOTE_NAMES = [
-    "C", "C#", "D", "D#", "E", "F",
-    "F#", "G", "G#", "A", "A#", "B"
-]
+def analyze_song(song: Song):
+    audio_path = audio_file_path(song.youtubeId)
+    
+    # Load the audio file
+    y, sr = librosa.load(audio_path, sr=None)
 
-# Krumhansl-Schmuckler key profiles
-MAJOR_PROFILE = np.array([
-    6.35, 2.23, 3.48, 2.33, 4.38, 4.09,
-    2.52, 5.19, 2.39, 3.66, 2.29, 2.88
-])
+    # Analyze key
+    chroma = librosa.feature.chroma_cqt(y=y, sr=sr)
+    key_estimate = np.argmax(np.sum(chroma, axis=1))
+    key_mapping = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+    key_estimate = key_mapping[key_estimate]
 
-MINOR_PROFILE = np.array([
-    6.33, 2.68, 3.52, 5.38, 2.60, 3.53,
-    2.54, 4.75, 3.98, 2.69, 3.34, 3.17
-])
+    # Analyze tempo (BPM)
+    onset_env = librosa.onset.onset_strength(y=y, sr=sr)
+    tempo, _ = librosa.beat.beat_track(onset_envelope=onset_env, sr=sr)
 
-def analyze_song(song):
-    # Load the audio file using librosa
-    y, sr = librosa.load(audio_file_path(song.youtubeId), sr=None)
+    # Analyze mood (simple energy-based estimate)
+    energy = np.mean(librosa.feature.rms(y=y))
 
-    # Extract features
-    tempo, _ = librosa.beat.beat_track(y=y, sr=sr)
-    chroma_stft = librosa.feature.chroma_stft(y=y, sr=sr)
-    spectral_centroid = librosa.feature.spectral_centroid(y=y, sr=sr)
-    zero_crossing_rate = librosa.feature.zero_crossing_rate(y)
-    harmonic, percussive = librosa.effects.hpss(y)
-
-    json_data = {
+    result = {
         "title": song.title,
         "artist": song.artist,
-        "tempo": tempo,
-        "chroma_stft_mean": chroma_stft.mean(),
-        "spectral_centroid_mean": spectral_centroid.mean(),
-        "zero_crossing_rate_mean": zero_crossing_rate.mean(),
-        "harmonic_mean": harmonic.mean(),
-        "percussive_mean": percussive.mean(),
+        "duration_seconds": librosa.get_duration(y=y, sr=sr),
+        "analysis": {
+            "key": key_estimate,
+            "bpm": float(tempo) if isinstance(tempo, np.float32) else (float(tempo[0]) if isinstance(tempo, np.ndarray) else tempo),
+            "energy": float(energy) if isinstance(energy, np.float32) else (energy[0] if isinstance(energy, np.ndarray) else energy)
+        }
     }
 
-    # return the JSON data
-    return json_data
+    return result

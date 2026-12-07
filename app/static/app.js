@@ -53,16 +53,12 @@ function sendSongsToBackend() {
         },
         body: JSON.stringify(songs)
     })
-    .then(response => response.json())
-    .then(data => {
-        console.log('Songs sent to backend:', data);
-    })
     .catch(error => {
         console.error('Error sending songs to backend:', error);
     });
 
     if (response) {
-        showComparison();
+        showComparison(response);
     }
 }
 
@@ -78,9 +74,13 @@ function showComparison(response) {
 
                 // Add comparison item details
                 itemDiv.innerHTML = `
-                    <div class="song-content">
-                        <i>${item.tempo}</i>
-                        <h1>${item.title}</h1>
+                    <div class="legend">
+                        <span>${item.title} by ${item.artist}</span>
+
+                        <div class="match-score">
+                            <span>Key: ${item.analysis.key}</span>
+                            <span>Tempo: ${item.analysis.bpm}</span>
+                        </div>
                     </div>
                 `;
 

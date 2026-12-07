@@ -14,13 +14,6 @@ main = Blueprint('main', __name__)
 @main.route('/')
 def index():
     return render_template('index.html', songs=songs)
-    
-
-@main.route('/search_results')
-def search_results():
-    return render_template('search.html', 
-                query=request.args.get('q'), 
-                index=request.args.get('index'))
 
 
 @main.route('/songs', methods=['POST'])
@@ -46,7 +39,7 @@ def receive_songs():
     print(json_song_0)
     print(json_song_1)
 
-    return jsonify({"message": "Songs received successfully!"})
+    return jsonify([json_song_0, json_song_1]), 200
 
 
 @main.route('/fetch/<youtube_id>', methods=["GET"])
